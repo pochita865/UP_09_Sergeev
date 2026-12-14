@@ -6,7 +6,7 @@ SELECT
     (1 + (g % 5))::int,
     DATE '2024-01-01' + (g % 700),
     DATE '2024-01-01' + (g % 700) + 7,
-    CASE WHEN g % 3 = 0 OR g % 4 = 0 THEN DATE '2024-01-01' + (g % 700) + 5 ELSE NULL END,
+    CASE WHEN g % 4 = 0 THEN DATE '2024-01-01' + (g % 700) + 5 ELSE NULL END,
     CASE g % 4 WHEN 0 THEN 'completed' WHEN 1 THEN 'in_progress' WHEN 2 THEN 'accepted' ELSE 'cancelled' END
 FROM generate_series(1, 10000) AS g;
 

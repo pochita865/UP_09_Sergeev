@@ -1,7 +1,7 @@
 CREATE SCHEMA IF NOT EXISTS sc;
 SET search_path TO sc, public;
 
--- Клиенты
+-- 1. Клиенты
 CREATE TABLE sc.clients (
     client_id   SERIAL PRIMARY KEY,
     full_name   VARCHAR(150) NOT NULL,
@@ -10,7 +10,7 @@ CREATE TABLE sc.clients (
     created_at  TIMESTAMP    NOT NULL DEFAULT NOW()
 );
 
--- Сотрудники
+-- 2. Сотрудники
 CREATE TABLE sc.employees (
     employee_id SERIAL PRIMARY KEY,
     full_name   VARCHAR(150) NOT NULL,
@@ -19,7 +19,7 @@ CREATE TABLE sc.employees (
     hired_at    DATE NOT NULL DEFAULT CURRENT_DATE
 );
 
--- Устройства
+-- 3. Устройства
 CREATE TABLE sc.devices (
     device_id     SERIAL PRIMARY KEY,
     client_id     INT NOT NULL REFERENCES sc.clients(client_id) ON DELETE CASCADE,
@@ -28,14 +28,14 @@ CREATE TABLE sc.devices (
     device_type   VARCHAR(50)  NOT NULL
 );
 
--- Услуги
+-- 4. Услуги
 CREATE TABLE sc.services (
     service_id    SERIAL PRIMARY KEY,
     name          VARCHAR(150) NOT NULL UNIQUE,
     current_price NUMERIC(10,2) NOT NULL CHECK (current_price > 0)
 );
 
--- Заказы
+-- 5. Заказы
 CREATE TABLE sc.orders (
     order_id        SERIAL PRIMARY KEY,
     device_id       INT NOT NULL REFERENCES sc.devices(device_id) ON DELETE RESTRICT,
@@ -43,14 +43,15 @@ CREATE TABLE sc.orders (
     acceptance_date DATE NOT NULL DEFAULT CURRENT_DATE,
     planned_date    DATE,
     actual_date     DATE,
-    status          VARCHAR(20) NOT NULL DEFAULT 'accepted' CHECK (status IN ('accepted','in_progress','completed','cancelled')),
+    status          VARCHAR(20) NOT NULL DEFAULT 'accepted' 
+                    CHECK (status IN ('accepted','in_progress','completed','cancelled')),
     notes           TEXT,
     CONSTRAINT chk_planned_date CHECK (planned_date IS NULL OR planned_date >= acceptance_date),
     CONSTRAINT chk_actual_date  CHECK (actual_date  IS NULL OR actual_date  >= acceptance_date),
     CONSTRAINT chk_completed_has_date CHECK (status <> 'completed' OR actual_date IS NOT NULL)
 );
 
--- Позиции заказов
+-- 6. Позиции заказов (M:N)
 CREATE TABLE sc.order_items (
     order_item_id   SERIAL PRIMARY KEY,
     order_id        INT NOT NULL REFERENCES sc.orders(order_id) ON DELETE CASCADE,
@@ -60,7 +61,7 @@ CREATE TABLE sc.order_items (
     UNIQUE (order_id, service_id)
 );
 
--- Базовые индексы для внешних ключей
+-- Базовые индексы на внешние ключи
 CREATE INDEX idx_devices_client   ON sc.devices(client_id);
 CREATE INDEX idx_orders_device    ON sc.orders(device_id);
 CREATE INDEX idx_orders_employee  ON sc.orders(employee_id);

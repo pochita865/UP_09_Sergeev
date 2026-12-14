@@ -12,7 +12,8 @@ SELECT client_id, full_name, phone FROM sc.clients WHERE full_name ILIKE '%ив�
 SELECT device_id, model_name, serial_number FROM sc.devices WHERE model_name ILIKE '%iphone%';
 
 -- Q03: заказы с данными клиента, устройства и сотрудника (JOIN 3+ таблиц)
-SELECT o.order_id, c.full_name AS client, d.model_name AS device, e.full_name AS employee, o.status, o.acceptance_date
+SELECT o.order_id, c.full_name AS client, d.model_name AS device, 
+       e.full_name AS employee, o.status, o.acceptance_date
 FROM sc.orders o
 JOIN sc.devices  d ON d.device_id  = o.device_id
 JOIN sc.clients  c ON c.client_id  = d.client_id
@@ -66,11 +67,17 @@ FROM sc.order_items oi
 JOIN sc.services s ON s.service_id = oi.service_id
 GROUP BY s.name ORDER BY usage_count DESC LIMIT 5;
 
--- Q10: сводка за месяц (май 2026)
-SELECT status, COUNT(*) AS cnt,
-       SUM(CASE WHEN status='completed'
-                THEN (SELECT SUM(oi.quantity*oi.price_at_order) FROM sc.order_items oi WHERE oi.order_id = o.order_id)
-                ELSE 0 END) AS completed_total
+-- Q10: сводка за месяц (май 2026) через CTE
+WITH order_totals AS (
+    SELECT oi.order_id, SUM(oi.quantity * oi.price_at_order) AS total
+    FROM sc.order_items oi
+    GROUP BY oi.order_id
+)
+SELECT o.status, COUNT(*) AS cnt,
+       SUM(CASE WHEN o.status = 'completed' THEN ot.total ELSE 0 END) AS completed_total
 FROM sc.orders o
-WHERE acceptance_date >= DATE '2026-05-01' AND acceptance_date < DATE '2026-06-01'
-GROUP BY status ORDER BY status;
+LEFT JOIN order_totals ot ON ot.order_id = o.order_id
+WHERE o.acceptance_date >= DATE '2026-05-01' 
+  AND o.acceptance_date <  DATE '2026-06-01'
+GROUP BY o.status
+ORDER BY o.status;

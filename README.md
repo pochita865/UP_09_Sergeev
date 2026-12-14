@@ -61,10 +61,10 @@ psql -d service_center_db -f sql/08_roles.sql
 
 4. Восстановление из резервной копии
 Для проверки резервного копирования (A12) можно восстановить дамп в отдельную базу:
-# Создие тестовой базы
+# Создание тестовой базы
 psql -U postgres -c "CREATE DATABASE test_restore_db;"
 
-# Восстанавление дамп
+# Восстановление дампа
 pg_restore -U postgres -d test_restore_db backup/database.dump
 
 5. Проверка разграничения прав (A10-A11)
