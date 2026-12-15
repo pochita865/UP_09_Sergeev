@@ -44,34 +44,39 @@ UP_09_Sergeev/
     └── otchet.pdf             # Итоговый отчет по практике
 
 Инструкция по развертыванию:
+1. Установите PostgreSQL:
+ sudo apt update && sudo apt install postgresql postgresql-contrib -y
 
-1. Создать базу данных (выполняется от имени суперпользователя, вне транзакции):
-psql -U postgres -f sql/01_create_database.sql
+2. Запустите сервис:
+sudo service postgresql start
 
-2. Подключиться к созданной базе service_center_db и последовательно выполнить скрипты:
+3. Зайдите под пользователя postgres:
+sudo su - postgres
+
+4. Перейдите в папку проекта (если уже там, то не выполняйте):
+cd /workspaces/UP_09_Sergeev
+
+5. Создайте базу:
+createdb service_center_db
+
+5.2 Если выдает ошибку снесите прошлую бд (код сносит старую и сразу создает новую):
+dropdb service_center_db
+createdb service_center_db
+
+Можно впринцепи и не сносить, но лучше перестраховаться 
+
+6. Запустите скрипты по порядку:
 psql -d service_center_db -f sql/02_schema.sql
 psql -d service_center_db -f sql/03_seed.sql
 psql -d service_center_db -f sql/04_queries.sql
 psql -d service_center_db -f sql/05_dml_transactions.sql
 psql -d service_center_db -f sql/06_benchmark_data.sql
 psql -d service_center_db -f sql/07_indexes.sql
-
-3. Создание ролей и назначение прав (выполняется от имени администратора):
 psql -d service_center_db -f sql/08_roles.sql
 
-4. Восстановление из резервной копии
-Для проверки резервного копирования (A12) можно восстановить дамп в отдельную базу:
-# Создание тестовой базы
-psql -U postgres -c "CREATE DATABASE test_restore_db;"
+Чтобы выйти из просмотра таблицы несколько раз нажмите q (именно латинскую).
 
-# Восстановление дампа
-pg_restore -U postgres -d test_restore_db backup/database.dump
+7. После запуска все готово и нужно лишь проверить количество заказов:
+psql -d service_center_db -c "SELECT COUNT(*) FROM sc.orders;"
 
-5. Проверка разграничения прав (A10-A11)
-Для проверки прав роли Наблюдателя (только чтение) можно подключиться под ней и попытаться изменить данные:
-SET ROLE sc_observer_sergeev;
-SELECT COUNT(*) FROM sc.orders; -- Успешно
-INSERT INTO sc.orders (device_id, status) VALUES (1, 'accepted'); -- ОШИБКА (permission denied)
-
-6.  Результаты тестирования
-Все 13 критериев приемки (A01–A13), описанных в ТЗ, успешно пройдены. Подробная таблица с результатами проверок находится в файле evidence/acceptance.md.
+Результат должен быть 10050.
